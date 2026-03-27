@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Eisenhower Matrix</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Mono:wght@300;400;500&display=swap');
+
+  :root {
+    --bg: #f5f0e8;
+    --ink: #1a1410;
+    --muted: #8a7f72;
+    --border: #d4cdc3;
+    --q1: #c9362e;
+    --q1-light: #fdf0ef;
+    --q1-mid: #f5c5c3;
+    --q2: #2e6e3e;
+    --q2-light: #eef7f1;
+    --q2-mid: #b8dfc3;
+    --q3: #d4820a;
+    --q3-light: #fef8ee;
+    --q3-mid: #f5dca8;
+    --q4: #4a5568;
+    --q4-light: #f3f4f6;
+    --q4-mid: #cbd5e0;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    font-family: 'DM Mono', monospace;
+    color: var(--ink);
+    min-height: 100vh;
+    padding: 32px 24px;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 32px;
+  }
+
+  h1 {
+    font-family: 'Instrument Serif', serif;
+    font-size: 2.4rem;
+    font-weight: 400;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+  }
+
+  h1 em {
+    font-style: italic;
+    color: var(--muted);
+  }
+
+  .subtitle {
+    font-size: 0.72rem;
+    color: var(--muted);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-top: 6px;
+  }
+
+  .axis-labels {
+    display: grid;
+    grid-template-columns: 28px 1fr;
+    grid-template-rows: 28px 1fr;
+    gap: 8px;
+    max-width: 960px;
+    margin: 0 auto;
+  }
+
+  .corner { /* empty top-left corner */ }
+
+  .axis-top {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+  }
+
+  .axis-top-inner {
+    display: flex;
+    width: 100%;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 4px;
+    font-size: 0.65rem;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .axis-arrow {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .arrow-line {
+    height: 1px;
+    background: var(--border);
+    flex: 1;
+    min-width: 60px;
+  }
+
+  .axis-left {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+  }
+
+  .axis-left-inner {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    justify-content: space-between;
+    align-items: center;
+    padding: 4px 0;
+    font-size: 0.65rem;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .matrix {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .quadrant {
+    border-radius: 12px;
+    padding: 20px;
+    min-height: 260px;
+    display: flex;
+    flex-direction: column;
+    transition: box-shadow 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .quadrant::before {
+    content: attr(data-number);
+    position: absolute;
+    bottom: -10px;
+    right: 8px;
+    font-family: 'Instrument Serif', serif;
+    font-size: 5rem;
+    opacity: 0.07;
+    line-height: 1;
+    pointer-events: none;
+  }
+
+  .quadrant.drag-over {
+    box-shadow: 0 0 0 2px currentColor;
+  }
+
+  .q1 { background: var(--q1-light); color: var(--q1); }
+  .q2 { background: var(--q2-light); color: var(--q2); }
+  .q3 { background: var(--q3-light); color: var(--q3); }
+  .q4 { background: var(--q4-light); color: var(--q4); }
+
+  .q-header {
+    margin-bottom: 14px;
+    flex-shrink: 0;
+  }
+
+  .q-title {
+    font-family: 'Instrument Serif', serif;
+    font-size: 1.15rem;
+    font-weight: 400;
+    letter-spacing: -0.01em;
+  }
+
+  .q-action {
+    font-size: 0.62rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    opacity: 0.7;
+    margin-top: 2px;
+  }
+
+  .q-divider {
+    height: 1px;
+    background: currentColor;
+    opacity: 0.15;
+    margin-bottom: 12px;
+    flex-shrink: 0;
+  }
+
+  .task-list {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-height: 80px;
+  }
+
+  .task {
+    background: white;
+    border-radius: 7px;
+    padding: 8px 12px;
+    font-size: 0.78rem;
+    color: var(--ink);
+    cursor: grab;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.07);
+    transition: transform 0.15s, box-shadow 0.15s;
+    user-select: none;
+    position: relative;
+  }
+
+  .task:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 3px 8px rgba(0,0,0,0.12);
+  }
+
+  .task.dragging {
+    opacity: 0.4;
+    cursor: grabbing;
+  }
+
+  .task-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .q1 .task-dot { background: var(--q1); }
+  .q2 .task-dot { background: var(--q2); }
+  .q3 .task-dot { background: var(--q3); }
+  .q4 .task-dot { background: var(--q4); }
+
+  .task-text {
+    flex: 1;
+    line-height: 1.3;
+  }
+
+  .task-recurring {
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--muted);
+    font-size: 0.85rem;
+    opacity: 0;
+    padding: 0 2px;
+    transition: opacity 0.15s, color 0.15s, transform 0.2s;
+    line-height: 1;
+    flex-shrink: 0;
+  }
+
+  .task:hover .task-recurring {
+    opacity: 1;
+  }
+
+  .task-recurring.active {
+    opacity: 1;
+    color: #2e6e3e;
+    transform: rotate(20deg);
+  }
+
+  .task-recurring:hover {
+    color: #2e6e3e;
+  }
+
+  .task-delete {
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--muted);
+    font-size: 0.9rem;
+    opacity: 0;
+    padding: 0 2px;
+    transition: opacity 0.15s, color 0.15s;
+    line-height: 1;
+  }
+
+  .task:hover .task-delete {
+    opacity: 1;
+  }
+
+  .task-delete:hover {
+    color: #c9362e;
+  }
+
+  .add-task {
+    margin-top: 10px;
+    flex-shrink: 0;
+  }
+
+  .add-task form {
+    display: flex;
+    gap: 6px;
+  }
+
+  .add-task input {
+    flex: 1;
+    background: rgba(255,255,255,0.6);
+    border: 1px solid currentColor;
+    border-radius: 6px;
+    padding: 6px 10px;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.73rem;
+    color: var(--ink);
+    outline: none;
+    opacity: 0.6;
+    transition: opacity 0.15s, background 0.15s;
+  }
+
+  .add-task input:focus {
+    opacity: 1;
+    background: white;
+  }
+
+  .add-task input::placeholder {
+    color: currentColor;
+    opacity: 0.5;
+  }
+
+  .add-task button {
+    background: currentColor;
+    border: none;
+    border-radius: 6px;
+    width: 28px;
+    height: 28px;
+    cursor: pointer;
+    font-size: 1.1rem;
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: opacity 0.15s;
+  }
+
+  .add-task button:hover { opacity: 0.8; }
+
+  /* Add button color override so + is visible */
+  .q1 .add-task button { color: var(--q1-light); }
+  .q2 .add-task button { color: var(--q2-light); }
+  .q3 .add-task button { color: var(--q3-light); }
+  .q4 .add-task button { color: var(--q4-light); }
+
+  .footer {
+    text-align: center;
+    margin-top: 24px;
+    font-size: 0.65rem;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+  }
+
+  .clear-btn {
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 4px 14px;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--muted);
+    cursor: pointer;
+    letter-spacing: 0.08em;
+    transition: border-color 0.15s, color 0.15s;
+  }
+  .clear-btn:hover { border-color: var(--q1); color: var(--q1); }
+
+  @media (max-width: 600px) {
+    .matrix { grid-template-columns: 1fr; grid-template-rows: repeat(4, auto); }
+    .axis-top, .axis-left { display: none; }
+    .axis-labels { grid-template-columns: 1fr; grid-template-rows: 1fr; }
+    .corner { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Eisenhower <em>Matrix</em></h1>
+  <p class="subtitle">Drag tasks between quadrants · Data saved locally</p>
+</header>
+
+<div class="axis-labels">
+  <div class="corner"></div>
+  <div class="axis-top">
+    <div class="axis-top-inner">
+      <span>Urgent</span>
+      <span style="display:flex;align-items:center;gap:6px;">
+        <span class="arrow-line"></span>
+        <span>← Urgency →</span>
+        <span class="arrow-line"></span>
+      </span>
+      <span>Not Urgent</span>
+    </div>
+  </div>
+  <div class="axis-left">
+    <div class="axis-left-inner">
+      <span>Low</span>
+      <span>↕ Importance ↕</span>
+      <span>High</span>
+    </div>
+  </div>
+  <div class="matrix" id="matrix">
+
+    <!-- Q1: Important, Urgent -->
+    <div class="quadrant q1" data-quadrant="q1" data-number="I"
+         ondragover="onDragOver(event)" ondrop="onDrop(event)" ondragleave="onDragLeave(event)">
+      <div class="q-header">
+        <div class="q-title">Do First</div>
+        <div class="q-action">Important · Urgent</div>
+      </div>
+      <div class="q-divider"></div>
+      <div class="task-list" id="q1-list"></div>
+      <div class="add-task">
+        <form onsubmit="addTask(event, 'q1')">
+          <input type="text" placeholder="Add task..." id="q1-input">
+          <button type="submit">+</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Q2: Important, Not Urgent -->
+    <div class="quadrant q2" data-quadrant="q2" data-number="II"
+         ondragover="onDragOver(event)" ondrop="onDrop(event)" ondragleave="onDragLeave(event)">
+      <div class="q-header">
+        <div class="q-title">Schedule</div>
+        <div class="q-action">Important · Not Urgent</div>
+      </div>
+      <div class="q-divider"></div>
+      <div class="task-list" id="q2-list"></div>
+      <div class="add-task">
+        <form onsubmit="addTask(event, 'q2')">
+          <input type="text" placeholder="Add task..." id="q2-input">
+          <button type="submit">+</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Q3: Not Important, Urgent -->
+    <div class="quadrant q3" data-quadrant="q3" data-number="III"
+         ondragover="onDragOver(event)" ondrop="onDrop(event)" ondragleave="onDragLeave(event)">
+      <div class="q-header">
+        <div class="q-title">Delegate</div>
+        <div class="q-action">Not Important · Urgent</div>
+      </div>
+      <div class="q-divider"></div>
+      <div class="task-list" id="q3-list"></div>
+      <div class="add-task">
+        <form onsubmit="addTask(event, 'q3')">
+          <input type="text" placeholder="Add task..." id="q3-input">
+          <button type="submit">+</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Q4: Not Important, Not Urgent -->
+    <div class="quadrant q4" data-quadrant="q4" data-number="IV"
+         ondragover="onDragOver(event)" ondrop="onDrop(event)" ondragleave="onDragLeave(event)">
+      <div class="q-header">
+        <div class="q-title">Eliminate</div>
+        <div class="q-action">Not Important · Not Urgent</div>
+      </div>
+      <div class="q-divider"></div>
+      <div class="task-list" id="q4-list"></div>
+      <div class="add-task">
+        <form onsubmit="addTask(event, 'q4')">
+          <input type="text" placeholder="Add task..." id="q4-input">
+          <button type="submit">+</button>
+        </form>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="footer" style="margin-top:20px;display:flex;align-items:center;justify-content:center;gap:16px;">
+  <span>Tasks auto-save to browser storage</span>
+  <button class="clear-btn" onclick="clearAll()">Clear all</button>
+</div>
+
+<script>
+  // State
+  let tasks = { q1: [], q2: [], q3: [], q4: [] };
+  let dragTaskId = null;
+  let dragFrom = null;
+
+  function load() {
+    try {
+      const saved = localStorage.getItem('eisenhower-tasks');
+      if (saved) tasks = JSON.parse(saved);
+    } catch(e) {}
+    render();
+  }
+
+  function save() {
+    try { localStorage.setItem('eisenhower-tasks', JSON.stringify(tasks)); } catch(e) {}
+  }
+
+  function render() {
+    ['q1','q2','q3','q4'].forEach(q => {
+      const list = document.getElementById(q + '-list');
+      list.innerHTML = '';
+      tasks[q].forEach(task => {
+        const el = document.createElement('div');
+        el.className = 'task';
+        el.draggable = true;
+        el.dataset.id = task.id;
+        el.dataset.quadrant = q;
+        el.innerHTML = `
+          <span class="task-dot"></span>
+          <span class="task-text">${escHtml(task.text)}</span>
+          <button class="task-recurring ${task.recurring ? 'active' : ''}" onclick="toggleRecurring('${q}','${task.id}')" title="${task.recurring ? 'Recurring' : 'Set as recurring'}">↻</button>
+          <button class="task-delete" onclick="deleteTask('${q}','${task.id}')" title="Remove">×</button>
+        `;
+        el.addEventListener('dragstart', onDragStart);
+        el.addEventListener('dragend', onDragEnd);
+        list.appendChild(el);
+      });
+    });
+  }
+
+  function escHtml(s) {
+    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  function addTask(e, quadrant) {
+    e.preventDefault();
+    const input = document.getElementById(quadrant + '-input');
+    const text = input.value.trim();
+    if (!text) return;
+    tasks[quadrant].push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2), text });
+    input.value = '';
+    save();
+    render();
+  }
+
+  function toggleRecurring(quadrant, id) {
+    const task = tasks[quadrant].find(t => t.id === id);
+    if (task) task.recurring = !task.recurring;
+    save();
+    render();
+  }
+
+  function deleteTask(quadrant, id) {
+    tasks[quadrant] = tasks[quadrant].filter(t => t.id !== id);
+    save();
+    render();
+  }
+
+  function clearAll() {
+    if (confirm('Clear all tasks?')) {
+      tasks = { q1: [], q2: [], q3: [], q4: [] };
+      save();
+      render();
+    }
+  }
+
+  // Drag and drop
+  function onDragStart(e) {
+    dragTaskId = e.currentTarget.dataset.id;
+    dragFrom = e.currentTarget.dataset.quadrant;
+    e.currentTarget.classList.add('dragging');
+    e.dataTransfer.effectAllowed = 'move';
+  }
+
+  function onDragEnd(e) {
+    e.currentTarget.classList.remove('dragging');
+    document.querySelectorAll('.quadrant').forEach(q => q.classList.remove('drag-over'));
+  }
+
+  function onDragOver(e) {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    e.currentTarget.classList.add('drag-over');
+  }
+
+  function onDragLeave(e) {
+    e.currentTarget.classList.remove('drag-over');
+  }
+
+  function onDrop(e) {
+    e.preventDefault();
+    const toQ = e.currentTarget.dataset.quadrant;
+    e.currentTarget.classList.remove('drag-over');
+    if (!dragTaskId || !dragFrom || dragFrom === toQ) return;
+    const taskIdx = tasks[dragFrom].findIndex(t => t.id === dragTaskId);
+    if (taskIdx === -1) return;
+    const [task] = tasks[dragFrom].splice(taskIdx, 1);
+    tasks[toQ].push(task);
+    dragTaskId = null;
+    dragFrom = null;
+    save();
+    render();
+  }
+
+  load();
+</script>
+</body>
+</html>
